@@ -35,37 +35,33 @@ async function fetchAvatarAsDataUri(url: string): Promise<string> {
 }
 
 async function getUserRank(username: string): Promise<number> {
-    const html = await fetchHTML(`https://gitstar-ranking.com/${username}`);
+    const html = await fetchHTML(`https://githubrankings.io/u/${username}`);
     const doc = new DOMParser().parseFromString(html, "text/html")!;
 
-    for (const row of doc.querySelectorAll(".row")) {
-        const attr = row.querySelector(".user_attribute");
-        if (attr?.textContent?.trim() === "Rank") {
-            const val = row.querySelector(".user_value")?.textContent?.trim();
-            if (val) return parseInt(val);
-        }
-    }
+    const rankText = doc.querySelector(".bigrank")?.textContent?.trim() ?? "";
+    const match = rankText.match(/(\d+)/);
+    if (match) return parseInt(match[1]);
+
     throw new Error(`Could not parse rank for ${username}`);
 }
 
 async function getRankingPage(page: number): Promise<UserEntry[]> {
-    const url = page <= 1 ? "https://gitstar-ranking.com/users" : `https://gitstar-ranking.com/users?page=${page}`;
+    const url = page <= 1 ? "https://githubrankings.io/" : `https://githubrankings.io/page/${page}`;
 
     const html = await fetchHTML(url);
     const doc = new DOMParser().parseFromString(html, "text/html")!;
 
     const users: UserEntry[] = [];
 
-    for (const item of doc.querySelectorAll("a.list-group-item.paginated_item")) {
-        const avatarUrl = item.querySelector("img.avatar_image_big")?.getAttribute("src") ?? "";
+    for (const item of doc.querySelectorAll("a.row")) {
+        const avatarUrl = item.querySelector("img.av")?.getAttribute("src") ?? "";
         const href = item.getAttribute("href") ?? "";
-        const username = href.replace(/^\//, "");
+        const username = href.replace(/^\/u\//, "");
 
-        const nameText = item.querySelector("span.name")?.textContent ?? "";
-        const rankMatch = nameText.match(/(\d+)\./);
-        const rank = rankMatch ? parseInt(rankMatch[1]) : 0;
+        const rankText = item.querySelector(".rank")?.textContent?.trim() ?? "";
+        const rank = parseInt(rankText.replace(/\D/g, "")) || 0;
 
-        const starsText = item.querySelector("span.stargazers_count")?.textContent ?? "";
+        const starsText = item.querySelector(".stars")?.textContent ?? "";
         const stars = parseInt(starsText.replace(/\D/g, "")) || 0;
 
         if (rank > 0 && username) {

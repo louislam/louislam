@@ -4,7 +4,7 @@
 
 ### ⭐ GitHub Stars World Ranking (Users category)
 
-[<img src="ranking.svg" width=350 />](https://gitstar-ranking.com/users)
+[<img src="ranking.svg" width=350 />](https://githubrankings.io/)
 
 ### My Open Source Projects
 
